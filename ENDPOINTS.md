@@ -17,7 +17,6 @@ This document provides a detailed overview of all endpoints available in the app
 | `/web/welcome-2fa-with-consent` | `GET` | **Session**: `2fa_consent: True` | Welcome page for 2FA+consent login. **Vulnerable to Reflected XSS** via username. | `200 OK`, `403 Forbidden` |
 | `/web/welcome-header` | `GET` | **Header**: `secret-header: my-secret-header` | Page accessible only with a specific secret header. | `200 OK`, `501 Not Implemented` (Fail) |
 | `/web/welcome-cookie` | `GET` | None (Optional cookie check commented out) | Page that demonstrates CORS/XHR. | `200 OK` |
-| `/web/ping` | `GET` | **Query Param**: `host` | Network utility. **Vulnerable to Command Injection** via `host`. | `200 OK` |
 | `/web/users` | `GET` | **Query Param**: `search` | User search page. **Vulnerable to SQL Injection** via `search` parameter. | `200 OK` |
 | `/web/guestbook` | `GET` | **Query Param**: `name` | Visitor guestbook. **Vulnerable to Reflected XSS** via `name` parameter. | `200 OK` |
 | `/web/graphql` | `GET`, `POST` | **Query/Form Param**: `query` | GraphQL query interface. **Vulnerable to GraphQL Injection**, SQL Injection via GraphQL parameters, no depth limiting, introspection enabled, sensitive field exposure. | `200 OK` |

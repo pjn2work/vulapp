@@ -37,7 +37,6 @@ All `/web/welcome-*` requests are logged to the console.
 | `/web/welcome-header` | GET | Header `secret-header: my-secret-header` | Protected by secret header |
 | `/web/welcome-cookie` | GET | Cookie `secret-cookie=my-secret-cookie` | Protected by secret cookie |
 | `/web/logout` | GET | None | Clears the current session |
-| `/web/ping` | GET | None | Network utility. **Command Injection** via `host` param |
 | `/web/users` | GET | None | User search. **SQL Injection** via `search` param |
 | `/web/guestbook` | GET | None | Visitor guestbook. **Reflected XSS** via `name` param |
 | `/web/graphql` | GET | None | GraphQL query interface (HTML form) |

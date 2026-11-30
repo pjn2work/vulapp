@@ -3,9 +3,9 @@ import os
 import sqlite3
 from datetime import datetime
 from pathlib import Path
-import subprocess
 import pyotp
 from flask import Blueprint, request, render_template, redirect, url_for, session, make_response, jsonify, send_from_directory
+from werkzeug.utils import secure_filename
 from graphene import ObjectType, String, Schema, List, Field, Int
 from vulapp.auth import requires_basic_auth, requires_session, requires_2fa_session, requires_2fa_consent_session, requires_secret_header, requires_secret_cookie
 from vulapp.config import (
@@ -174,19 +174,6 @@ def welcome_cookie():
     return response
 
 
-# 4. Re-added Original Ping Page (Command Injection)
-@web_bp.route('/web/ping')
-def ping():
-    host = request.args.get('host', '')
-    output = ""
-    if host:
-        try:
-            output = subprocess.check_output(f"ping -c 1 {host}", shell=True, stderr=subprocess.STDOUT, text=True)
-        except subprocess.CalledProcessError as e:
-            output = e.output
-    return render_template('ping.html', output=output, host=host)
-
-
 # 5. User Search (SQL Injection)
 @web_bp.route('/web/users')
 def users():
@@ -348,8 +335,15 @@ def upload_file():
     if file_size > max_size:
         return jsonify({'error': f'File size ({file_size / (1024*1024):.2f}MB) exceeds 100MB limit'}), 413
 
+    # Keep only a plain file name, so the upload can't be written outside UPLOAD_FOLDER
+    filename = secure_filename(file.filename)
+    if not filename:
+        return jsonify({'error': 'Invalid file name'}), 400
+
     # Handle file name collision
-    file_path = UPLOAD_FOLDER / file.filename
+    file_path = UPLOAD_FOLDER / filename
+    if file_path.resolve().parent != UPLOAD_FOLDER:
+        return jsonify({'error': 'Invalid file name'}), 400
 
     if file_path.exists():
         # Get file modification time
@@ -368,7 +362,7 @@ def upload_file():
     file.save(file_path)
 
     # Increment upload count for this IP and track the file with size
-    increment_upload_count(client_ip, file.filename, file_size)
+    increment_upload_count(client_ip, filename, file_size)
 
     # Get updated count
     new_count = get_upload_count(client_ip)
@@ -376,7 +370,7 @@ def upload_file():
 
     return jsonify({
         'success': True,
-        'message': f'File "{file.filename}" uploaded successfully ({new_count}/{MAX_FILES_PER_IP} files used, {remaining} remaining)',
+        'message': f'File "{filename}" uploaded successfully ({new_count}/{MAX_FILES_PER_IP} files used, {remaining} remaining)',
         'size': file_size,
         'uploads_used': new_count,
         'uploads_remaining': remaining

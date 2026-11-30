@@ -623,20 +623,6 @@
                     ]
                 },
                 {
-                    "name": "GET /web/ping",
-                    "request": {
-                        "method": "GET",
-                        "header": [],
-                        "url": {
-                            "raw": "{{baseUrl}}/web/ping?host=127.0.0.1",
-                            "host": ["{{baseUrl}}"],
-                            "path": ["web", "ping"],
-                            "query": [{"key": "host", "value": "127.0.0.1"}]
-                        }
-                    },
-                    "response": []
-                },
-                {
                     "name": "GET /web/users",
                     "request": {
                         "method": "GET",

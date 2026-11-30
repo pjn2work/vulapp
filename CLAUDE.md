@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-VulApp is an intentionally vulnerable Flask application designed for penetration testing practice. It contains deliberate security flaws including SQL injection, command injection, and XSS vulnerabilities.
+VulApp is an intentionally vulnerable Flask application designed for penetration testing practice. It contains deliberate security flaws including SQL injection and XSS vulnerabilities.
 
 **IMPORTANT**: This is a security training/testing application. Do NOT remove or "fix" the intentional vulnerabilities unless explicitly asked to do so. The vulnerabilities are the features.
 
@@ -107,9 +107,8 @@ When the app is running:
 The application contains the following deliberate security flaws for training:
 
 1. **SQL Injection**: `/web/login`, `/api/v1/users/<user_id>`, `/web/users`
-2. **Command Injection**: `/web/ping` (via `host` query parameter)
-3. **Reflected XSS**: `/web/welcome-simple`, `/web/welcome-2fa` (via username session variable)
-4. **Session Management**: Simple session flags without proper validation
+2. **Reflected XSS**: `/web/welcome-simple`, `/web/welcome-2fa` (via username session variable)
+3. **Session Management**: Simple session flags without proper validation
 
 These vulnerabilities are documented in `README.md` and `ENDPOINTS.md`.
 

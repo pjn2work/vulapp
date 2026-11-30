@@ -1,0 +1,17 @@
+[Unit]
+Description=Stop Docker containers from opening connections into the LAN
+Documentation=file:///usr/local/sbin/vulapp-firewall.sh
+# Runs after Docker has created its DOCKER-USER chain, and is stopped and
+# started again whenever Docker restarts.
+After=docker.service
+Requires=docker.service
+PartOf=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/vulapp-firewall.sh apply
+ExecStop=/usr/local/sbin/vulapp-firewall.sh remove
+
+[Install]
+WantedBy=docker.service
