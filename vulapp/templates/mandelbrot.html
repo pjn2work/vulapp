@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mandelbrot Explorer</title>
+    <style>
+        :root {
+            --bg: #0f1117;
+            --panel: #181b24;
+            --border: #2a2f3d;
+            --text: #e6e8ee;
+            --muted: #9aa0b0;
+            --accent: #6aa8ff;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            background: var(--bg);
+            color: var(--text);
+            font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+        main {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 24px 16px 40px;
+        }
+        header {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 16px;
+        }
+        h1 { font-size: 22px; font-weight: 600; margin: 0; }
+        header a { color: var(--accent); text-decoration: none; font-size: 14px; }
+        .formula { color: var(--muted); font-size: 14px; margin: 4px 0 0; }
+        .controls {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 12px 24px;
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 14px 16px;
+            margin-bottom: 12px;
+        }
+        .control { display: flex; align-items: center; gap: 12px; }
+        .control label { color: var(--muted); font-size: 14px; min-width: 110px; }
+        .control input[type=range] { flex: 1; accent-color: var(--accent); }
+        .control output { font-weight: 600; min-width: 96px; text-align: right; font-variant-numeric: tabular-nums; }
+        .buttons { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+        button {
+            background: transparent;
+            color: var(--text);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 8px 14px;
+            font: inherit;
+            cursor: pointer;
+        }
+        button:hover { background: #222634; border-color: #3a4052; }
+        button:active { transform: scale(0.98); }
+        .hint { color: var(--muted); font-size: 13px; }
+        .canvas-wrap { position: relative; }
+        canvas {
+            display: block;
+            width: 100%;
+            aspect-ratio: 3 / 2;
+            background: #000;
+            border-radius: 10px;
+            cursor: zoom-in;
+            image-rendering: pixelated;
+        }
+        #busy {
+            position: absolute;
+            top: 10px;
+            right: 12px;
+            background: rgba(0, 0, 0, 0.65);
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 13px;
+            visibility: hidden;
+        }
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 10px;
+            margin-top: 12px;
+        }
+        .stat {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 10px 14px;
+        }
+        .stat .label { color: var(--muted); font-size: 13px; }
+        .stat .value { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; word-break: break-all; }
+    </style>
+</head>
+<body>
+<main>
+    <header>
+        <div>
+            <h1>Mandelbrot Explorer</h1>
+            <p class="formula">z<sub>n+1</sub> = z<sub>n</sub>² + c, starting at z<sub>0</sub> = 0. Each pixel is one value of c.</p>
+        </div>
+        <a href="/">&larr; Back to home</a>
+    </header>
+
+    <div class="controls">
+        <div class="control">
+            <label for="res">Grid size</label>
+            <input type="range" id="res" min="0" max="7" step="1" value="5">
+            <output id="resOut">480 × 320</output>
+        </div>
+        <div class="control">
+            <label for="iter">Max iterations</label>
+            <input type="range" id="iter" min="10" max="2000" step="10" value="200">
+            <output id="iterOut">200</output>
+        </div>
+    </div>
+
+    <div class="buttons">
+        <button type="button" id="zoomOut">Zoom out</button>
+        <button type="button" id="resetZoom">Reset zoom</button>
+        <span class="hint">Click the image to zoom in 3× on that point. Hover to see the value of c.</span>
+    </div>
+
+    <div class="canvas-wrap">
+        <canvas id="canvas"></canvas>
+        <div id="busy">Rendering…</div>
+    </div>
+
+    <div class="stats">
+        <div class="stat"><div class="label">Points tested</div><div class="value" id="statPoints">0</div></div>
+        <div class="stat"><div class="label">In the set (black)</div><div class="value" id="statInside">0</div></div>
+        <div class="stat"><div class="label">Zoom</div><div class="value" id="statZoom">1×</div></div>
+        <div class="stat"><div class="label">Render time</div><div class="value" id="statTime">0 ms</div></div>
+        <div class="stat"><div class="label">c under cursor</div><div class="value" id="statC">–</div></div>
+        <div class="stat"><div class="label">Escaped after</div><div class="value" id="statEscape">–</div></div>
+    </div>
+</main>
+
+<script>
+(function () {
+    // Grid widths offered by the "Grid size" slider; height is width / 1.5.
+    const WIDTHS = [15, 30, 60, 120, 240, 480, 960, 1440];
+    const ZOOM_FACTOR = 3;
+    const DEFAULT_VIEW = { cx: -0.75, cy: 0, spanX: 3.5 };
+
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const offscreen = document.createElement('canvas');
+    const offCtx = offscreen.getContext('2d');
+
+    const resInput = document.getElementById('res');
+    const iterInput = document.getElementById('iter');
+    const busy = document.getElementById('busy');
+
+    let view = Object.assign({}, DEFAULT_VIEW);
+    let zoom = 1;
+    let renderTimer = null;
+
+    function gridSize() {
+        const w = WIDTHS[Number(resInput.value)];
+        return { w: w, h: Math.round(w / 1.5) };
+    }
+
+    // Number of steps before |z| > 2, or maxIter if it never escapes.
+    function escapeCount(cr, ci, maxIter) {
+        let zr = 0, zi = 0, zr2 = 0, zi2 = 0, n = 0;
+        while (n < maxIter && zr2 + zi2 <= 4) {
+            zi = 2 * zr * zi + ci;
+            zr = zr2 - zi2 + cr;
+            zr2 = zr * zr;
+            zi2 = zi * zi;
+            n++;
+        }
+        return { n: n, mag2: zr2 + zi2 };
+    }
+
+    function hslToRgb(h, s, l) {
+        h /= 360;
+        const f = function (n) {
+            const k = (n + h * 12) % 12;
+            const a = s * Math.min(l, 1 - l);
+            return 255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)));
+        };
+        return [f(0), f(8), f(4)];
+    }
+
+    function render() {
+        const size = gridSize();
+        const w = size.w, h = size.h;
+        const maxIter = Number(iterInput.value);
+        const start = performance.now();
+
+        offscreen.width = w;
+        offscreen.height = h;
+        const image = offCtx.createImageData(w, h);
+        const data = image.data;
+
+        const spanY = view.spanX / 1.5;
+        const left = view.cx - view.spanX / 2;
+        const top = view.cy + spanY / 2;
+        let inside = 0;
+
+        for (let py = 0; py < h; py++) {
+            const ci = top - (py + 0.5) / h * spanY;
+            for (let px = 0; px < w; px++) {
+                const cr = left + (px + 0.5) / w * view.spanX;
+                const result = escapeCount(cr, ci, maxIter);
+                const k = (py * w + px) * 4;
+
+                if (result.n >= maxIter) {
+                    data[k] = data[k + 1] = data[k + 2] = 0;
+                    inside++;
+                } else {
+                    // Smooth escape count so the colours blend instead of banding.
+                    const mag = Math.sqrt(result.mag2);
+                    const nu = result.n + 1 - Math.log(Math.log(Math.max(mag, 2.0001))) / Math.LN2;
+                    const rgb = hslToRgb((220 + nu * 9) % 360, 0.75, Math.min(0.62, 0.12 + 0.5 * Math.sqrt(nu / 40)));
+                    data[k] = rgb[0];
+                    data[k + 1] = rgb[1];
+                    data[k + 2] = rgb[2];
+                }
+                data[k + 3] = 255;
+            }
+        }
+        offCtx.putImageData(image, 0, 0);
+
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = Math.round(canvas.clientWidth * dpr);
+        canvas.height = Math.round(canvas.clientWidth / 1.5 * dpr);
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(offscreen, 0, 0, canvas.width, canvas.height);
+
+        document.getElementById('statPoints').textContent = (w * h).toLocaleString();
+        document.getElementById('statInside').textContent = inside.toLocaleString();
+        document.getElementById('statZoom').textContent = Math.round(zoom).toLocaleString() + '×';
+        document.getElementById('statTime').textContent = Math.round(performance.now() - start) + ' ms';
+        busy.style.visibility = 'hidden';
+    }
+
+    // Show "Rendering…" first, then render on the next tick so the label paints.
+    function scheduleRender() {
+        clearTimeout(renderTimer);
+        busy.style.visibility = 'visible';
+        renderTimer = setTimeout(render, 30);
+    }
+
+    function updateLabels() {
+        const size = gridSize();
+        document.getElementById('resOut').textContent = size.w + ' × ' + size.h;
+        document.getElementById('iterOut').textContent = iterInput.value;
+    }
+
+    // Convert a mouse position on the canvas to the complex number c it represents.
+    function pointToC(event) {
+        const rect = canvas.getBoundingClientRect();
+        const fx = (event.clientX - rect.left) / rect.width;
+        const fy = (event.clientY - rect.top) / rect.height;
+        const spanY = view.spanX / 1.5;
+        return {
+            re: view.cx - view.spanX / 2 + fx * view.spanX,
+            im: view.cy + spanY / 2 - fy * spanY
+        };
+    }
+
+    function formatC(c) {
+        const digits = Math.min(15, Math.max(3, Math.ceil(Math.log10(zoom)) + 4));
+        const sign = c.im < 0 ? ' − ' : ' + ';
+        return c.re.toFixed(digits) + sign + Math.abs(c.im).toFixed(digits) + 'i';
+    }
+
+    function resetZoom() {
+        view = Object.assign({}, DEFAULT_VIEW);
+        zoom = 1;
+        scheduleRender();
+    }
+
+    function zoomOut() {
+        if (zoom / ZOOM_FACTOR <= 1) {
+            resetZoom();
+            return;
+        }
+        view.spanX *= ZOOM_FACTOR;
+        zoom /= ZOOM_FACTOR;
+        scheduleRender();
+    }
+
+    canvas.addEventListener('click', function (event) {
+        const c = pointToC(event);
+        view.cx = c.re;
+        view.cy = c.im;
+        view.spanX /= ZOOM_FACTOR;
+        zoom *= ZOOM_FACTOR;
+        scheduleRender();
+    });
+
+    canvas.addEventListener('mousemove', function (event) {
+        const c = pointToC(event);
+        const maxIter = Number(iterInput.value);
+        const result = escapeCount(c.re, c.im, maxIter);
+        document.getElementById('statC').textContent = formatC(c);
+        document.getElementById('statEscape').textContent =
+            result.n >= maxIter ? 'never (in the set)' : result.n + ' steps';
+    });
+
+    canvas.addEventListener('mouseleave', function () {
+        document.getElementById('statC').textContent = '–';
+        document.getElementById('statEscape').textContent = '–';
+    });
+
+    resInput.addEventListener('input', function () { updateLabels(); scheduleRender(); });
+    iterInput.addEventListener('input', function () { updateLabels(); scheduleRender(); });
+    document.getElementById('zoomOut').addEventListener('click', zoomOut);
+    document.getElementById('resetZoom').addEventListener('click', resetZoom);
+    window.addEventListener('resize', scheduleRender);
+
+    updateLabels();
+    render();
+})();
+</script>
+</body>
+</html>

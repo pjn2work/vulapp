@@ -293,6 +293,12 @@ def workout_timer():
     return render_template('workout_timer.html')
 
 
+@web_bp.route('/web/mandelbrot')
+def mandelbrot_explorer():
+    """Mandelbrot Explorer - Interactive fractal renderer with zoom."""
+    return render_template('mandelbrot.html')
+
+
 @web_bp.route('/web/geosketcher.js')
 def geosketcher_js():
     """Serve the GeoSketcher JavaScript file."""
