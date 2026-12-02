@@ -3,7 +3,7 @@ import os
 import sqlite3
 from datetime import datetime
 from pathlib import Path
-import pyotp
+from vulapp.utils import WeakTOTP
 from flask import Blueprint, request, render_template, redirect, url_for, session, make_response, jsonify, send_from_directory
 from werkzeug.utils import secure_filename
 from graphene import ObjectType, String, Schema, List, Field, Int
@@ -77,7 +77,7 @@ def _handle_login_2fa(with_consent=False):
         # Verify Credentials
         if username == USERNAME and password == PASSWORD:
             try:
-                totp = pyotp.TOTP(TOTP_SEED)
+                totp = WeakTOTP(TOTP_SEED)
                 if totp.verify(otp, valid_window=1):
                     session['username'] = username
                     if with_consent:

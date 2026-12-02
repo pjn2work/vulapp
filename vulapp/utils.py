@@ -9,6 +9,16 @@ from jose import jwe
 from vulapp.config import MLE_KID, MLE_PUBLIC_KEY, MLE_PRIVATE_KEY
 
 
+class WeakTOTP(pyotp.TOTP):
+    """TOTP that accepts short secrets.
+
+    pyotp >= 2.10 rejects secrets under 112 bits ("Secrets must be at least 112 bits
+    after decoding"). The app's TOTP_SEED (and seeds testers bring) are 80-bit, which is
+    what most authenticator setups use. Older pyotp versions ignore this attribute.
+    """
+    min_secret_length_bits = 0
+
+
 def get_otp(seed_b32: str = "", seed_hex: str = "") -> dict:
     """
     Generate OTP code from seed in base32 or hex format.
@@ -20,6 +30,12 @@ def get_otp(seed_b32: str = "", seed_hex: str = "") -> dict:
     Returns:
         dict with keys: seed_b32, seed_hex, otp_code, time_remaining
     """
+    # Normalise input: authenticator apps show seeds grouped with spaces, and copied
+    # values often carry stray whitespace/newlines or lowercase letters, which
+    # base64.b32decode / bytes.fromhex reject.
+    seed_b32 = "".join((seed_b32 or "").split()).upper().rstrip('=')
+    seed_hex = "".join((seed_hex or "").split()).lower()
+
     # If both are None, generate a new seed
     if len(seed_b32) + len(seed_hex) == 0:
         seed_b32 = pyotp.random_base32()
@@ -38,7 +54,7 @@ def get_otp(seed_b32: str = "", seed_hex: str = "") -> dict:
         seed_b32 = base64.b32encode(seed_bytes).decode('utf-8').rstrip('=')
 
     # Generate OTP code using the base32 seed
-    totp = pyotp.TOTP(seed_b32)
+    totp = WeakTOTP(seed_b32)
     otp_code = totp.now()
     time_remaining = (totp.interval - datetime.now().timestamp()) % totp.interval
 

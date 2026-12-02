@@ -2,7 +2,7 @@
 import sqlite3
 from flask import request, make_response, jsonify
 from flask.views import MethodView
-from flask_smorest import Blueprint
+from flask_smorest import Blueprint, abort
 from graphql import get_introspection_query
 from vulapp.auth import requires_basic_auth, requires_secret_header, requires_secret_cookie, requires_auth_token
 from vulapp.config import (
@@ -64,7 +64,9 @@ class Otp(MethodView):
             result = get_otp(seed_b32, seed_hex)
             return result
         except Exception as err:
-            return {"message": str(err)}, 400
+            # abort() bypasses OtpResponseSchema, which would otherwise strip
+            # "message" and return an empty {} body.
+            abort(400, message=f"Invalid seed: {err}")
 
 
 # 5. API Protected by Header + Cookie
