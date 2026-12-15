@@ -502,6 +502,23 @@
     });
   }
 
+  // ---------- Screen wake lock (keeps the screen on while running) ----------
+  let wakeLock = null;
+  async function acquireWakeLock() {
+    if (!('wakeLock' in navigator) || wakeLock) return;
+    try {
+      wakeLock = await navigator.wakeLock.request('screen');
+      wakeLock.addEventListener('release', () => { wakeLock = null; });
+    } catch (e) { /* denied (e.g. low battery) or unsupported — timer still works */ }
+  }
+  function releaseWakeLock() {
+    if (wakeLock) { wakeLock.release(); wakeLock = null; }
+  }
+  // The browser drops the lock when the tab is hidden; re-acquire on return
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && run.state === 'running') acquireWakeLock();
+  });
+
   // ---------- Runner ----------
   function startTimer(i) {
     run.index = i;
@@ -550,12 +567,14 @@
     }
     updateControls();
     renderList();
+    acquireWakeLock();
     run.raf = requestAnimationFrame(tick);
   }
 
   function pause() {
     run.remainingMs = run.endTime - performance.now();
     run.state = 'paused';
+    releaseWakeLock();
     cancelAnimationFrame(run.raf);
     els.status.textContent = `Paused — ${timers[run.index].label}`;
     updateControls();
@@ -566,6 +585,7 @@
     cancelAnimationFrame(run.raf);
     run.state = 'done';
     run.index = -1;
+    releaseWakeLock();
     beepAllDone();
     els.status.className = 'status done';
     els.status.style.color = '';
@@ -579,6 +599,7 @@
   function resetRun() {
     cancelAnimationFrame(run.raf);
     run.state = 'idle';
+    releaseWakeLock();
     run.round = 0;
     run.index = -1;
     els.status.className = 'status';
