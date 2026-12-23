@@ -307,6 +307,28 @@ def geosketcher_js():
     return send_from_directory(templates_folder, 'geosketcher.js', mimetype='application/javascript')
 
 
+@web_bp.route('/web/neon-tetris')
+def neon_tetris():
+    """Neon Clash - Two-player Tetris."""
+    return render_template('neon_tetris.html')
+
+
+@web_bp.route('/web/neon-tetris.js')
+def neon_tetris_js():
+    """Serve the Neon Clash JavaScript file."""
+    from flask import current_app
+    templates_folder = current_app.jinja_loader.searchpath[0]
+    return send_from_directory(templates_folder, 'neon_tetris.js', mimetype='application/javascript')
+
+
+@web_bp.route('/web/neon-tetris.css')
+def neon_tetris_css():
+    """Serve the Neon Clash stylesheet."""
+    from flask import current_app
+    templates_folder = current_app.jinja_loader.searchpath[0]
+    return send_from_directory(templates_folder, 'neon_tetris.css', mimetype='text/css')
+
+
 # File Upload and Download Routes
 @web_bp.route('/web/upload-file', methods=['POST'])
 def upload_file():
