@@ -310,7 +310,7 @@ const other = p => players[p.id === 1 ? 1 : 0];
 function paceOf(p) {
   if (p.recent.length < 2) return null;
   const span = (p.recent[p.recent.length - 1] - p.recent[0]) / 1000; // seconds over last ≤10 pieces
-  return span > 0 ? (p.recent.length - 1) / span : 0;
+  return span > 0 ? (p.recent.length - 1) / span * 60 : 0; // pieces per minute
 }
 function updateStats() {
   for (const p of players) {
@@ -319,7 +319,7 @@ function updateStats() {
     $(`v${p.id}`).textContent = p.level;
     $(`pc${p.id}`).textContent = p.pieces;
     const pace = paceOf(p);
-    $(`pace${p.id}`).textContent = pace == null ? '— pcs/s' : `${pace.toFixed(2)} pcs/s`;
+    $(`pace${p.id}`).textContent = pace == null ? '— pcs/min' : `${pace.toFixed(2)} pcs/min`;
     const bar = $(`paceBar${p.id}`); bar.innerHTML = '';
     p.recent.slice(-10).forEach((t, i, arr) => {
       const gap = i ? t - arr[i - 1] : 400; // ms between pieces; faster = taller
