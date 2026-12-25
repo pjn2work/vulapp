@@ -319,7 +319,7 @@ function updateStats() {
     $(`v${p.id}`).textContent = p.level;
     $(`pc${p.id}`).textContent = p.pieces;
     const pace = paceOf(p);
-    $(`pace${p.id}`).textContent = pace == null ? '— pcs/min' : `${pace.toFixed(2)} pcs/min`;
+    $(`pace${p.id}`).textContent = pace == null ? '— pcs/m' : `${Math.round(pace)} pcs/m`;
     const bar = $(`paceBar${p.id}`); bar.innerHTML = '';
     p.recent.slice(-10).forEach((t, i, arr) => {
       const gap = i ? t - arr[i - 1] : 400; // ms between pieces; faster = taller
