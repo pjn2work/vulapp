@@ -105,6 +105,12 @@ button{cursor:pointer;font-family:inherit}
 .start-btn:hover{transform:scale(1.05) rotate(-1deg)}
 .ov-keys{margin-top:16px;font-size:12px;color:#8fb3d9;letter-spacing:.05em}
 
+/* end-of-game bar: fixed to the very bottom, no dimming/blur over the arena */
+#endBar{position:fixed;left:0;right:0;bottom:0;z-index:10;display:none;padding:9px 16px;text-align:center;
+  font-weight:900;letter-spacing:.08em;font-size:clamp(13px,2.2vw,18px);color:#fff;cursor:pointer;
+  background:rgba(10,12,32,.92);border-top:1px solid #ffe74c;box-shadow:0 -2px 24px #ffe74c44;text-shadow:0 0 12px #ffe74c}
+#endBar.show{display:block}
+
 @media (max-width:1100px){ .side-panels{display:none} .scoreboard{width:140px;padding:10px} }
 @media (max-width:760px){
   .vs{display:none} .scoreboard{width:118px} .stat b{font-size:15px} .pname{font-size:12px}

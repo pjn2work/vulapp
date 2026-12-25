@@ -205,16 +205,12 @@ class Player {
     if (this.cur) this.cur.y -= n; // keep falling piece in sync with the shift
   }
   gameOver() {
-    if (this.dead) return;
+    if (this.dead || ended) return;
     this.dead = true; this.cur = null; sfx.over();
+    ended = true; // first death decides: freeze both boards immediately
     const winner = other(this);
     banner(this, '💀 GAME OVER', '#ff3355');
-    if (!winner.dead) {
-      showOverlay(`🏆 PLAYER ${winner.id} WINS!`,
-        `Player ${winner.id} survived with ${winner.score.toLocaleString()} pts · ${winner.lines} lines · ${winner.pieces} pieces.`);
-    } else {
-      showOverlay('💥 DOUBLE KO!', 'Both boards topped out at the same time. Chaos wins.');
-    }
+    showEndBar(winner);
     updateStats();
   }
   burst(x, y, type) {
@@ -335,23 +331,32 @@ function updateStats() {
 }
 
 // ---------- state / loop ----------
-let running = false, paused = false, lastT = 0, statTimer = 0;
+let running = false, paused = false, ended = false, lastT = 0, statTimer = 0;
 function showOverlay(title, text) {
   $('ovTitle').innerHTML = title; $('ovText').textContent = text;
   $('btnStart').textContent = running ? '↻ PLAY AGAIN  [SPACE]' : '▶ START — GO FULLSCREEN  [SPACE]';
   $('overlay').classList.remove('hidden');
 }
 function hideOverlay() { $('overlay').classList.add('hidden'); }
+function showEndBar(winner) {
+  const el = $('endBar');
+  el.textContent = `🏆 PLAYER ${winner.id} WINS!  ·  Press SPACE to play again`;
+  el.classList.add('show');
+  hideOverlay();
+}
+function hideEndBar() { $('endBar').classList.remove('show'); }
 function startGame() {
+  ended = false;
   sharedSeq.length = 0; maxPointer = 0; // fresh shared sequence for both players
   players.forEach(p => p.reset());
-  running = true; paused = false; hideOverlay(); sfx.start();
+  running = true; paused = false; hideOverlay(); hideEndBar(); sfx.start();
   document.documentElement.requestFullscreen?.().catch(() => {});
 }
 $('btnStart').addEventListener('click', startGame);
+$('endBar').addEventListener('click', startGame);
 $('btnRestart').addEventListener('click', () => { if (!running) { startGame(); return; } startGame(); });
 function togglePause() {
-  if (!running) return;
+  if (!running || ended) return;
   paused = !paused;
   if (paused) showOverlay('⏸ PAUSED', 'Take a breath. The neon waits for no one…');
   else hideOverlay();
@@ -365,7 +370,7 @@ function frame(t) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.05, (t - lastT) / 1000 || 0); lastT = t;
   drawBackground(t);
-  if (running && !paused) {
+  if (running && !paused && !ended) {
     for (const p of players) p.update(dt);
     if ((statTimer -= dt) <= 0) { statTimer = 0.15; updateStats(); }
   }
@@ -379,7 +384,7 @@ const KEYS = {
   ArrowLeft: [2, 'left'], ArrowRight: [2, 'right'], ArrowUp: [2, 'rotate'], ArrowDown: [2, 'soft'], Enter: [2, 'hard'],
 };
 function act(id, action) {
-  if (!running || paused) return;
+  if (!running || paused || ended) return;
   const p = players[id - 1];
   if (action === 'left') p.tryMove(-1);
   else if (action === 'right') p.tryMove(1);
@@ -389,7 +394,7 @@ function act(id, action) {
 }
 addEventListener('keydown', e => {
   if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(e.code)) e.preventDefault();
-  if (e.code === 'Space' && !e.repeat && !paused && !$('overlay').classList.contains('hidden')) startGame(); // start / play again without a mouse
+  if (e.code === 'Space' && !e.repeat && ($('endBar').classList.contains('show') || (!paused && !$('overlay').classList.contains('hidden')))) startGame(); // start / play again without a mouse
   else if (KEYS[e.code]) { if (!e.repeat) act(...KEYS[e.code]); }
   else if (e.code === 'KeyP' || e.code === 'Escape') { if (e.code === 'Escape' && document.fullscreenElement) document.exitFullscreen(); else if (e.code === 'KeyP') togglePause(); }
   else if (e.code === 'KeyR' && running) startGame();
